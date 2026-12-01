@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import styles from "./Phase1.module.css";
-import { focusFirstError, validateForm } from "@/src/shared/validation";
+import { focusFirstError, getSubmitErrorMessage, validateForm } from "@/src/shared/validation";
 
 const FORM_META = {
   stall: {
@@ -72,6 +72,8 @@ const LeadFormModal = ({ type, prefill, onClose }) => {
   const [data, setData] = useState({});
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     if (prefill && prefill.city) setData((d) => ({ ...d, city: prefill.city }));
@@ -94,14 +96,49 @@ const LeadFormModal = ({ type, prefill, onClose }) => {
     if (errors[f]) setErrors({ ...errors, [f]: null });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const errs = validate(meta.fields, data, meta.optional);
     if (Object.keys(errs).length) {
       setErrors(errs);
       focusFirstError(e.currentTarget, errs);
       return;
     }
+    setSubmitError("");
+
+    if (type === "stall") {
+      setSubmitting(true);
+      try {
+        const stallMailUrl = "https://apis.pharmmaex.com/send-stall-mail";
+        const res = await fetch(stallMailUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: data.name?.trim(),
+            company: data.company?.trim(),
+            phone: data.phone?.trim(),
+            email: data.email?.trim(),
+            city: data.city?.trim(),
+            stallSize: data.stallSize?.trim(),
+          }),
+        });
+        if (!res.ok) {
+          setSubmitError(getSubmitErrorMessage(res.status));
+          return;
+        }
+        if (typeof window !== "undefined" && window.fbq) {
+          window.fbq("track", "Lead", { content_name: type });
+        }
+        setSubmitted(true);
+      } catch {
+        setSubmitError(getSubmitErrorMessage());
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     try {
       const utm = JSON.parse(localStorage.getItem("pharmmaex_utm") || "{}");
       const list = JSON.parse(localStorage.getItem(meta.storageKey) || "[]");
@@ -173,9 +210,10 @@ const LeadFormModal = ({ type, prefill, onClose }) => {
                   )}
                 </div>
               ))}
-              <button type="submit" className={styles.btnPrimaryFull}>
-                {meta.cta}
+              <button type="submit" className={styles.btnPrimaryFull} disabled={submitting}>
+                {submitting ? "Submitting..." : meta.cta}
               </button>
+              {submitError && <span className={styles.errorMsg}>{submitError}</span>}
               <p className={styles.formNote}>
                 We respect your privacy. Your details will not be shared with third parties.
               </p>
