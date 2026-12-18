@@ -1,140 +1,91 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
+import styles from "./RegisterDialog.module.css";
 
 const REGISTRATION_URL =
   "https://www.pharmmaexregistration.in/Pharmaex/visitor.aspx";
+const POPUP_STORAGE_KEY = "pharmmaex-popup-tridha-2027-v2";
 
 const RegisterDialog = () => {
-  const [showDialog, setShowDialog] = useState(true);
-  const modalRef = useRef(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem(POPUP_STORAGE_KEY) === "1";
+    } catch {
+      seen = false;
+    }
+    if (seen) return undefined;
+
     const timer = setTimeout(() => {
-      if (!localStorage.getItem("registerdialogshown")) {
-        setShowDialog(true);
-        localStorage.setItem("registerdialogshown", true);
+      setOpen(true);
+      try {
+        localStorage.setItem(POPUP_STORAGE_KEY, "1");
+      } catch {
+        // Private mode can block storage; still show the poster once.
       }
-    }, 5000);
+    }, 1200);
 
     return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.overflow = showDialog ? "hidden" : "";
-    return () => {
-      document.documentElement.style.overflow = "";
+    if (!open) return undefined;
+
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
     };
-  }, [showDialog]);
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.documentElement.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (!open) return null;
 
   return (
-    <div
-      style={{
-        display: showDialog ? "flex" : "none",
-        justifyContent: "center",
-        alignItems: "center",
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
-        zIndex: 99999,
-        backgroundColor: "rgba(0,0,0,0.3)",
-        pointerEvents: "auto",
-      }}
-      className={`dialog ${showDialog ? "show" : ""}`}
-      onClick={() => setShowDialog(false)}
-    >
-      <style>
-        {`
-          .dialog {
-            opacity: 0;
-            transform: scale(0.95);
-            transition: opacity 0.5s ease, transform 0.5s ease;
-            pointer-events: none;
-          }
-
-          .dialog.show {
-            opacity: 1;
-            transform: scale(1);
-            pointer-events: auto;
-          }
-
-          .popup-img {
-            display: block;
-            width: 100%;
-            height: auto;
-            max-height: 90vh;
-            object-fit: contain;
-            cursor: pointer;
-            border-radius: 16px;
-          }
-
-          .popup-img-desktop {
-            display: block;
-          }
-          .popup-img-mobile {
-            display: none;
-          }
-
-          @media (max-width: 768px) {
-            .popup-img-desktop {
-              display: none;
-            }
-            .popup-img-mobile {
-              display: block;
-            }
-          }
-        `}
-      </style>
-
-      {showDialog && (
-        <div
-          ref={modalRef}
-          className="modal-box"
-          style={{
-            width: "90%",
-            maxWidth: "800px",
-            position: "relative",
-          }}
-          onClick={(e) => e.stopPropagation()}
+    <div className={styles.backdrop} onClick={() => setOpen(false)}>
+      <div
+        className={styles.frame}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tridha Choudhury, Chief Guest at PharmmaEx 2027"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className={styles.close}
+          aria-label="Close"
+          onClick={() => setOpen(false)}
         >
-          {/* Invisible close zone — top-right corner of the image */}
-          <div
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setShowDialog(false);
-            }}
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              width: "64px",
-              height: "64px",
-              zIndex: 8000,
-              cursor: "pointer",
-            }}
-            aria-label="Close"
-          />
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3 3l10 10M13 3L3 13"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
 
-          <a
-            href={REGISTRATION_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setShowDialog(false)}
-          >
-            <img
-              src="/assests/img/popup-image-desktop.jpg"
-              alt="Free Visitor Registration"
-              className="popup-img popup-img-desktop"
-            />
-            <img
-              src="/assests/img/popup-image-mobile.jpg"
-              alt="Free Visitor Registration"
-              className="popup-img popup-img-mobile"
-            />
-          </a>
-        </div>
-      )}
+        <a
+          className={styles.link}
+          href={REGISTRATION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setOpen(false)}
+        >
+          <img
+            className={styles.poster}
+            src="/assests/img/popup-tridha-2027.jpg"
+            alt="Star presence at PharmmaEx 2027. Tridha Choudhury, Chief Guest. 8–9 January 2027, 10:00 AM, Vigyan Bhawan, Science City, Ahmedabad. Free entry for visitors."
+          />
+        </a>
+      </div>
     </div>
   );
 };

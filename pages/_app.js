@@ -7,6 +7,7 @@ import Script from "next/script";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
 import { captureUtmFromUrl } from "@/src/shared/utm";
+import RegisterDialog from "@/src/components/RegisterDialog";
 
 const FB_PIXEL_ID = "3230852063780739";
 
@@ -193,6 +194,7 @@ export default function App({ Component, pageProps }) {
       </noscript>
 
       <Component {...pageProps} />
+      <RegisterDialog />
     </>
   );
 }
